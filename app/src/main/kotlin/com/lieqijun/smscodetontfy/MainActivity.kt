@@ -56,6 +56,9 @@ class MainActivity : Activity() {
         binding.swKeepAlive.setOnCheckedChangeListener { _, isChecked ->
             AppSettings.foregroundKeepAlive = isChecked
             syncKeepAlive()
+            // 通知权限只在打开前台保活时才要：没它通知不显示，但服务照样能跑，
+            // 所以没必要在首次启动就拦着用户
+            if (isChecked) requestNotificationPermission()
         }
         binding.swBoot.setOnCheckedChangeListener { _, isChecked ->
             AppSettings.bootStart = isChecked
@@ -78,17 +81,6 @@ class MainActivity : Activity() {
 
         // 电池优化白名单：已通过就隐藏，和通知权限同一套交互
         binding.btnBattery.setOnClickListener { requestIgnoreBattery() }
-
-        // 应用设置引导
-        binding.btnGuide.setOnClickListener {
-            try {
-                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                    data = Uri.fromParts("package", packageName, null)
-                })
-            } catch (e: Exception) {
-                startActivity(Intent(Settings.ACTION_SETTINGS))
-            }
-        }
 
         requestNeededPermissions()
         syncKeepAlive()
@@ -248,21 +240,55 @@ class MainActivity : Activity() {
     // ---------- 权限 ----------
 
     private fun requestNeededPermissions() {
-        if (Build.VERSION.SDK_INT < 23) return
-        val needed = mutableListOf<String>()
-        if (checkSelfPermission(Manifest.permission.RECEIVE_SMS) != PackageManager.PERMISSION_GRANTED) {
-            needed.add(Manifest.permission.RECEIVE_SMS)
-        }
-        if (Build.VERSION.SDK_INT >= 33 &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        // 短信权限是硬前提，先要；电池优化排在它后面，避免两个系统弹窗打架
+        if (Build.VERSION.SDK_INT >= 23 &&
+            checkSelfPermission(Manifest.permission.RECEIVE_SMS) != PackageManager.PERMISSION_GRANTED
         ) {
-            needed.add(Manifest.permission.POST_NOTIFICATIONS)
+            requestPermissions(arrayOf(Manifest.permission.RECEIVE_SMS), REQ_PERM)
+        } else {
+            // 延迟一点，等界面画完再弹系统弹窗
+            binding.root.postDelayed({ autoRequestBattery() }, 300)
         }
-        if (needed.isNotEmpty()) requestPermissions(needed.toTypedArray(), REQ_PERM)
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_PERM) {
+            // 不管用户给没给短信权限，电池优化都照样要（转发本身也得有网不被杀）
+            autoRequestBattery()
+        }
+    }
+
+    /**
+     * 首次启动自动弹「忽略电池优化」，不用用户手动点按钮。
+     * 只自动弹一次：拒绝之后就别每次启动都骚扰，界面上那个按钮留着可以手动补。
+     */
+    private fun autoRequestBattery() {
+        if (ignoringBattery()) {
+            refreshBatteryButton()
+            return
+        }
+        if (AppSettings.askedBattery) return
+        AppSettings.askedBattery = true
+        requestIgnoreBattery()
+    }
+
+    /** 通知权限只在打开前台保活时才需要；Android 13 以下没有这个权限 */
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT < 33) return
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+        ) return
+        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIFY)
     }
 
     companion object {
         private const val REQ_PERM = 100
         private const val REQ_PICK_CERT = 200
+        private const val REQ_NOTIFY = 300
     }
 }

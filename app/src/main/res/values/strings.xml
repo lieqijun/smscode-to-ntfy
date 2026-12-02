@@ -14,6 +14,5 @@
     <string name="keep_alive">前台保活 (常驻通知)</string>
     <string name="boot_start">开机自启动</string>
     <string name="battery_opt">请求忽略电池优化</string>
-    <string name="guide_settings">若收不到短信、通知或无法自动复制验证码：先点上面的「请求忽略电池优化」，再到系统「设置 → 应用 → 本应用」里开启「通知类短信」权限，并把「写入剪贴板」设为「始终允许」（部分厂商 ROM 默认仅前台允许写入）。</string>
-    <string name="guide_settings_btn">前往应用设置</string>
+    <string name="guide_settings">若收不到短信或无法自动复制验证码：到系统「设置 → 应用 → 本应用」里开启「通知类短信」权限，并把「写入剪贴板」设为「始终允许」（部分厂商 ROM 默认仅前台允许写入）。打开「前台保活」能明显提高后台存活率。</string>
 </resources>

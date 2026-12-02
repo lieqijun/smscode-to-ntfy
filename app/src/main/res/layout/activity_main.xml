@@ -200,14 +200,7 @@
             android:text="@string/guide_settings"
             android:textSize="12sp"
             android:textColor="@color/gray"
-            android:layout_marginTop="16dp" />
-
-        <Button
-            android:id="@+id/btnGuide"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/guide_settings_btn"
-            android:layout_marginTop="8dp"
-            android:backgroundTint="@color/purple_500" />
+            android:layout_marginTop="16dp"
+            android:paddingBottom="8dp" />
     </LinearLayout>
 </ScrollView>
