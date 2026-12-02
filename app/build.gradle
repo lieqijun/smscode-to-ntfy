@@ -4,11 +4,17 @@ plugins {
     id 'kotlin-android'
 }
 
-def keyProps = new Properties()
-def keyPropsFile = rootProject.file('keystore/keystore.properties')
-if (keyPropsFile.exists()) {
-    keyProps.load(new FileInputStream(keyPropsFile))
-}
+// ---- 签名 ----
+// 参数全部走环境变量，仓库里不放任何密钥（和 GcmWatch 共用同一把 app.p12）
+//   KEYSTORE_FILE         p12 的绝对路径（CI 里是拉下来的私有 keystore 仓库）
+//   KEYSTORE_PASSWORD     库密码
+//   KEYSTORE_ALIAS        密钥别名（CI 里由 keytool 自动探测后注入）
+//   KEYSTORE_KEY_PASSWORD 密钥密码，不填则与库密码相同
+def ksPath = System.getenv("KEYSTORE_FILE")
+def ksPass = System.getenv("KEYSTORE_PASSWORD")
+def ksAlias = System.getenv("KEYSTORE_ALIAS")
+def ksKeyPass = System.getenv("KEYSTORE_KEY_PASSWORD") ?: ksPass
+def hasKeystore = ksPath && ksPass && ksAlias && new File(ksPath).exists()
 
 // 版本号：CI 打 tag 时由 workflow 通过 -PversionName/-PversionCode 传入；本地构建未传参时回退默认值
 def appVersionCode = Integer.parseInt((project.findProperty("versionCode") ?: "1").toString())
@@ -19,7 +25,7 @@ android {
     buildToolsVersion "33.0.1"
 
     defaultConfig {
-        applicationId "cn.ppps.smscodetontfy"
+        applicationId "com.lieqijun.smscodetontfy"
         minSdkVersion 21
         targetSdkVersion 33
         versionCode appVersionCode
@@ -28,16 +34,16 @@ android {
 
     signingConfigs {
         release {
-            keyAlias keyProps['keyAlias']
-            keyPassword keyProps['keyPassword']
-            storeFile keyProps['storeFile'] ? file(keyProps['storeFile']) : null
-            storePassword keyProps['storePassword']
-        }
-        debug {
-            keyAlias keyProps['keyAlias']
-            keyPassword keyProps['keyPassword']
-            storeFile keyProps['storeFile'] ? file(keyProps['storeFile']) : null
-            storePassword keyProps['storePassword']
+            if (hasKeystore) {
+                storeFile new File(ksPath)
+                storePassword ksPass
+                keyAlias ksAlias
+                keyPassword ksKeyPass
+                // p12 一律按 PKCS12 处理，别让 AGP 去猜 JKS
+                storeType 'PKCS12'
+                v1SigningEnabled true
+                v2SigningEnabled true
+            }
         }
     }
 
@@ -46,14 +52,11 @@ android {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            if (keyPropsFile.exists()) {
-                signingConfig signingConfigs.release
-            }
+            // 配了签名库就用正式签名；本地没配则退回 debug 签名，保证能装能测
+            signingConfig(hasKeystore ? signingConfigs.release : signingConfigs.debug)
         }
         debug {
-            if (keyPropsFile.exists()) {
-                signingConfig signingConfigs.debug
-            }
+            minifyEnabled false
         }
     }
 
@@ -72,10 +75,9 @@ android {
     lint {
         abortOnError false
     }
-    namespace 'cn.ppps.smscodetontfy'
+    namespace 'com.lieqijun.smscodetontfy'
 }
 
 dependencies {
-    // libxposed API 102 仅编译期依赖，运行时由 LSPosed 框架提供
-    compileOnly 'io.github.libxposed:api:102.0.0'
+    // 无第三方依赖：纯 framework API + 系统短信广播
 }

@@ -1,4 +1,4 @@
-package cn.ppps.smscodetontfy.data
+package com.lieqijun.smscodetontfy.data
 
 /**
  * ntfy 转发配置（单配置）。

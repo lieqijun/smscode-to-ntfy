@@ -1,7 +1,7 @@
-package cn.ppps.smscodetontfy
+package com.lieqijun.smscodetontfy
 
 import android.app.Application
-import cn.ppps.smscodetontfy.data.AppSettings
+import com.lieqijun.smscodetontfy.data.AppSettings
 
 class App : Application() {
     override fun onCreate() {

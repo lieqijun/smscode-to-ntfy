@@ -1,10 +1,6 @@
 <resources>
     <string name="app_name">SMS → ntfy</string>
-    <string name="mode_label">运行模式</string>
-    <string name="mode_normal">普通模式</string>
-    <string name="mode_lsposed">LSPosed 模式</string>
-    <string name="mode_normal_hint">普通模式：无需 Root。后台写剪贴板在部分国产 ROM 上可能受限，如复制失效请在系统设置中将「写入剪贴板」设为「始终允许」。</string>
-    <string name="mode_lsposed_hint">LSPosed 模式：需 Root + LSPosed，并在管理器中启用本模块（作用域「系统框架」）。启用后后台写剪贴板直接生效、无需授权，并通过 Hook 保活——后台杀不死、被杀自动重启；前台保活（常驻通知）可选。</string>
+    <string name="app_description">把短信验证码转发到 ntfy，并自动复制到剪贴板</string>
     <string name="section_config">ntfy 配置</string>
     <string name="section_settings">设置</string>
     <string name="server_hint">地址 (ntfy 服务器，如 https://ntfy.sh)</string>
@@ -17,7 +13,7 @@
     <string name="auto_copy">自动复制验证码到剪贴板</string>
     <string name="keep_alive">前台保活 (常驻通知)</string>
     <string name="boot_start">开机自启动</string>
-    <string name="guide_settings">建议：若收不到短信、通知或无法自动复制验证码，请到系统「设置 → 应用 → 本应用」中：将电池设为「不受限制」、开启「通知类短信」权限，并将「写入剪贴板」设为「始终允许」（部分厂商 ROM 默认仅前台写入，需手动改为始终允许）</string>
+    <string name="battery_opt">请求忽略电池优化</string>
+    <string name="guide_settings">若收不到短信、通知或无法自动复制验证码：先点上面的「请求忽略电池优化」，再到系统「设置 → 应用 → 本应用」里开启「通知类短信」权限，并把「写入剪贴板」设为「始终允许」（部分厂商 ROM 默认仅前台允许写入）。</string>
     <string name="guide_settings_btn">前往应用设置</string>
-    <string name="module_description">SMS → ntfy：后台写剪贴板 + 后台保活（杀不死 / 自动重启）</string>
 </resources>

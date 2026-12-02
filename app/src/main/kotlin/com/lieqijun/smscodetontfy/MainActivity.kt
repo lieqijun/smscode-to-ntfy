@@ -1,27 +1,28 @@
-package cn.ppps.smscodetontfy
+package com.lieqijun.smscodetontfy
 
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.Settings
 import android.util.Base64
+import android.view.View
 import android.widget.EditText
-import android.widget.TextView
 import android.widget.Toast
-import cn.ppps.smscodetontfy.data.AppSettings
-import cn.ppps.smscodetontfy.data.ConfigStore
-import cn.ppps.smscodetontfy.data.Mode
-import cn.ppps.smscodetontfy.data.NtfyConfig
-import cn.ppps.smscodetontfy.databinding.ActivityMainBinding
-import cn.ppps.smscodetontfy.service.KeepAliveService
-import cn.ppps.smscodetontfy.util.ClientCertCrypto
-import cn.ppps.smscodetontfy.util.ClientCertUtils
-import cn.ppps.smscodetontfy.util.NtfySender
+import com.lieqijun.smscodetontfy.data.AppSettings
+import com.lieqijun.smscodetontfy.data.ConfigStore
+import com.lieqijun.smscodetontfy.data.NtfyConfig
+import com.lieqijun.smscodetontfy.databinding.ActivityMainBinding
+import com.lieqijun.smscodetontfy.service.KeepAliveService
+import com.lieqijun.smscodetontfy.util.ClientCertCrypto
+import com.lieqijun.smscodetontfy.util.ClientCertUtils
+import com.lieqijun.smscodetontfy.util.NtfySender
 import java.io.ByteArrayOutputStream
 
 class MainActivity : Activity() {
@@ -47,19 +48,6 @@ class MainActivity : Activity() {
         binding.swAutoCopy.isChecked = AppSettings.autoCopySmsCode
         binding.swKeepAlive.isChecked = AppSettings.foregroundKeepAlive
         binding.swBoot.isChecked = AppSettings.bootStart
-
-        // 模式切换
-        binding.btnModeNormal.setOnClickListener {
-            AppSettings.mode = Mode.NORMAL
-            updateModeButtons()
-            syncKeepAlive()
-        }
-        binding.btnModeLsposed.setOnClickListener {
-            AppSettings.mode = Mode.LSPOSED
-            updateModeButtons()
-            syncKeepAlive()
-        }
-        updateModeButtons()
 
         // 设置开关
         binding.swAutoCopy.setOnCheckedChangeListener { _, isChecked ->
@@ -88,6 +76,9 @@ class MainActivity : Activity() {
         binding.btnSave.setOnClickListener { save() }
         binding.btnTest.setOnClickListener { testSend() }
 
+        // 电池优化白名单：已通过就隐藏，和通知权限同一套交互
+        binding.btnBattery.setOnClickListener { requestIgnoreBattery() }
+
         // 应用设置引导
         binding.btnGuide.setOnClickListener {
             try {
@@ -101,35 +92,52 @@ class MainActivity : Activity() {
 
         requestNeededPermissions()
         syncKeepAlive()
+        refreshBatteryButton()
     }
 
-    private fun updateModeButtons() {
-        val lsposed = AppSettings.mode == Mode.LSPOSED
-        setModeButtonStyle(binding.btnModeNormal, !lsposed)
-        setModeButtonStyle(binding.btnModeLsposed, lsposed)
-        binding.tvModeHint.text =
-            if (lsposed) getString(R.string.mode_lsposed_hint) else getString(R.string.mode_normal_hint)
-        // LSPosed 模式：进程保活由 Xposed hook 实现，前台保活（常驻通知）可选，不强制
-    }
-
-    private fun setModeButtonStyle(v: TextView, selected: Boolean) {
-        if (selected) {
-            v.setBackgroundColor(color(R.color.purple_500))
-            v.setTextColor(color(R.color.white))
-        } else {
-            v.setBackgroundColor(color(R.color.card_bg))
-            v.setTextColor(color(R.color.black))
-        }
+    override fun onResume() {
+        super.onResume()
+        // 用户可能刚从电池优化弹窗/设置页返回
+        refreshBatteryButton()
     }
 
     private fun syncKeepAlive() {
-        // 前台服务只由「前台保活」开关控制；LSPosed 模式下保活靠 hook，前台服务可选
-        if (AppSettings.foregroundKeepAlive) KeepAliveService.start(this) else KeepAliveService.stop(this)
+        if (AppSettings.foregroundKeepAlive) KeepAliveService.start(this)
+        else KeepAliveService.stop(this)
     }
 
-    private fun color(id: Int): Int =
-        if (Build.VERSION.SDK_INT >= 23) getColor(id)
-        else @Suppress("DEPRECATION") resources.getColor(id)
+    // ---------- 电池优化 ----------
+
+    /** 低版本没有电池优化白名单，直接当作已通过 */
+    private fun ignoringBattery(): Boolean {
+        if (Build.VERSION.SDK_INT < 23) return true
+        val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return true
+        return pm.isIgnoringBatteryOptimizations(packageName)
+    }
+
+    private fun refreshBatteryButton() {
+        binding.btnBattery.visibility = if (ignoringBattery()) View.GONE else View.VISIBLE
+    }
+
+    private fun requestIgnoreBattery() {
+        if (ignoringBattery()) {
+            refreshBatteryButton()
+            return
+        }
+        // 优先用系统的「直接申请」弹窗；ROM 拦掉时退回电池优化列表
+        try {
+            startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                data = Uri.parse("package:$packageName")
+            })
+        } catch (e: Exception) {
+            try {
+                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                Toast.makeText(this, "在列表里找到「SMS → ntfy」，设为不限制", Toast.LENGTH_LONG).show()
+            } catch (e2: Exception) {
+                Toast.makeText(this, "系统没有电池优化设置页，去手机管家里手动加白名单", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
 
     // ---------- 证书导入 ----------
 

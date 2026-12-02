@@ -1,15 +1,7 @@
-package cn.ppps.smscodetontfy.data
+package com.lieqijun.smscodetontfy.data
 
 import android.content.Context
 import android.content.SharedPreferences
-
-enum class Mode(val value: String) {
-    NORMAL("normal"), LSPOSED("lsposed");
-
-    companion object {
-        fun from(value: String?): Mode = values().firstOrNull { it.value == value } ?: NORMAL
-    }
-}
 
 object AppSettings {
     lateinit var appContext: Context
@@ -29,8 +21,4 @@ object AppSettings {
     var bootStart: Boolean
         get() = prefs().getBoolean("boot_start", true)
         set(v) = prefs().edit().putBoolean("boot_start", v).apply()
-
-    var mode: Mode
-        get() = Mode.from(prefs().getString("mode", null))
-        set(v) = prefs().edit().putString("mode", v.value).apply()
 }

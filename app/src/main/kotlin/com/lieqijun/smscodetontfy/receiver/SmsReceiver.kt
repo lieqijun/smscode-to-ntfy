@@ -1,16 +1,15 @@
-package cn.ppps.smscodetontfy.receiver
+package com.lieqijun.smscodetontfy.receiver
 
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.telephony.SmsMessage
-import cn.ppps.smscodetontfy.data.AppSettings
-import cn.ppps.smscodetontfy.data.ConfigStore
-import cn.ppps.smscodetontfy.data.Mode
-import cn.ppps.smscodetontfy.service.KeepAliveService
-import cn.ppps.smscodetontfy.util.NtfySender
-import cn.ppps.smscodetontfy.util.SmsCodeUtils
+import com.lieqijun.smscodetontfy.data.AppSettings
+import com.lieqijun.smscodetontfy.data.ConfigStore
+import com.lieqijun.smscodetontfy.service.KeepAliveService
+import com.lieqijun.smscodetontfy.util.NtfySender
+import com.lieqijun.smscodetontfy.util.SmsCodeUtils
 
 class SmsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -38,23 +37,26 @@ class SmsReceiver : BroadcastReceiver() {
         // 只推送匹配到的 4 位 / 6 位验证码；提取不到（不匹配）则整条不推送
         if (code.isNullOrEmpty()) return
 
-        // 1) 自动复制验证码
+        // 1) 自动复制验证码：优先让前台服务写（后台受限 ROM 上更易放行），失败则直接写兜底
         if (AppSettings.autoCopySmsCode) {
-            if (AppSettings.mode == Mode.LSPOSED) {
-                // LSPosed 模式：Xposed 已绕过剪贴板后台写限制，直接写即可
+            if (!KeepAliveService.copyToClipboard(appCtx, code)) {
                 SmsCodeUtils.copySmsCodeToClipboard(appCtx, code)
-            } else {
-                // 普通模式：优先前台服务写（后台受限 ROM 上更易放行），失败则直接写兜底
-                if (!KeepAliveService.copyToClipboard(appCtx, code)) {
-                    SmsCodeUtils.copySmsCodeToClipboard(appCtx, code)
-                }
             }
         }
 
         // 2) 推送到 ntfy：仅推送提取到的 4 位 / 6 位验证码
+        //    onReceive 一返回，进程随时可能被系统回收，裸 Thread 发出的请求会丢；
+        //    用 goAsync 把广播的存活期延长到网络请求结束（SMS_RECEIVED 是前台广播，窗口够用）
         val cfg = ConfigStore.load(appCtx)
         if (cfg != null && cfg.enabled) {
-            Thread { NtfySender.send(cfg, code) }.start()
+            val pending = goAsync()
+            Thread {
+                try {
+                    NtfySender.send(cfg, code)
+                } finally {
+                    pending.finish()
+                }
+            }.start()
         }
     }
 }

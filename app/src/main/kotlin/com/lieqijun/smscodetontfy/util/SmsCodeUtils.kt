@@ -1,4 +1,4 @@
-package cn.ppps.smscodetontfy.util
+package com.lieqijun.smscodetontfy.util
 
 import android.content.ClipData
 import android.content.ClipboardManager

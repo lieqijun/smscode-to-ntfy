@@ -20,52 +20,6 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/mode_label"
-            android:textSize="12sp"
-            android:textColor="@color/gray"
-            android:layout_marginTop="16dp" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginTop="4dp">
-
-            <TextView
-                android:id="@+id/btnModeNormal"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:text="@string/mode_normal"
-                android:textSize="15sp"
-                android:paddingTop="10dp"
-                android:paddingBottom="10dp" />
-
-            <TextView
-                android:id="@+id/btnModeLsposed"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:text="@string/mode_lsposed"
-                android:textSize="15sp"
-                android:paddingTop="10dp"
-                android:paddingBottom="10dp"
-                android:layout_marginStart="8dp" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/tvModeHint"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textSize="12sp"
-            android:textColor="@color/gray"
-            android:layout_marginTop="8dp" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
             android:text="@string/section_config"
             android:textSize="15sp"
             android:textStyle="bold"
@@ -230,6 +184,15 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content" />
         </LinearLayout>
+
+        <!-- 已进电池优化白名单时由代码隐藏，和通知权限同一套交互 -->
+        <Button
+            android:id="@+id/btnBattery"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/battery_opt"
+            android:layout_marginTop="8dp"
+            android:backgroundTint="@color/purple_500" />
 
         <TextView
             android:layout_width="wrap_content"

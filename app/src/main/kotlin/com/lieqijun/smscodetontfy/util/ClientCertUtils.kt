@@ -1,4 +1,4 @@
-package cn.ppps.smscodetontfy.util
+package com.lieqijun.smscodetontfy.util
 
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream

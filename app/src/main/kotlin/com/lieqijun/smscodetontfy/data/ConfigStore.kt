@@ -1,4 +1,4 @@
-package cn.ppps.smscodetontfy.data
+package com.lieqijun.smscodetontfy.data
 
 import android.content.Context
 import android.content.SharedPreferences
