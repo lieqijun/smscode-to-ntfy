@@ -19,7 +19,6 @@ import com.lieqijun.smscodetontfy.data.AppSettings
 import com.lieqijun.smscodetontfy.data.ConfigStore
 import com.lieqijun.smscodetontfy.data.NtfyConfig
 import com.lieqijun.smscodetontfy.databinding.ActivityMainBinding
-import com.lieqijun.smscodetontfy.service.KeepAliveService
 import com.lieqijun.smscodetontfy.util.ClientCertCrypto
 import com.lieqijun.smscodetontfy.util.ClientCertUtils
 import com.lieqijun.smscodetontfy.util.NtfySender
@@ -46,22 +45,10 @@ class MainActivity : Activity() {
 
         // 加载设置
         binding.swAutoCopy.isChecked = AppSettings.autoCopySmsCode
-        binding.swKeepAlive.isChecked = AppSettings.foregroundKeepAlive
-        binding.swBoot.isChecked = AppSettings.bootStart
 
         // 设置开关
         binding.swAutoCopy.setOnCheckedChangeListener { _, isChecked ->
             AppSettings.autoCopySmsCode = isChecked
-        }
-        binding.swKeepAlive.setOnCheckedChangeListener { _, isChecked ->
-            AppSettings.foregroundKeepAlive = isChecked
-            syncKeepAlive()
-            // 通知权限只在打开前台保活时才要：没它通知不显示，但服务照样能跑，
-            // 所以没必要在首次启动就拦着用户
-            if (isChecked) requestNotificationPermission()
-        }
-        binding.swBoot.setOnCheckedChangeListener { _, isChecked ->
-            AppSettings.bootStart = isChecked
         }
 
         // mTLS 证书
@@ -79,11 +66,10 @@ class MainActivity : Activity() {
         binding.btnSave.setOnClickListener { save() }
         binding.btnTest.setOnClickListener { testSend() }
 
-        // 电池优化白名单：已通过就隐藏，和通知权限同一套交互
+        // 电池优化白名单：启动时自动请求，已通过就隐藏按钮
         binding.btnBattery.setOnClickListener { requestIgnoreBattery() }
 
         requestNeededPermissions()
-        syncKeepAlive()
         refreshBatteryButton()
     }
 
@@ -91,11 +77,6 @@ class MainActivity : Activity() {
         super.onResume()
         // 用户可能刚从电池优化弹窗/设置页返回
         refreshBatteryButton()
-    }
-
-    private fun syncKeepAlive() {
-        if (AppSettings.foregroundKeepAlive) KeepAliveService.start(this)
-        else KeepAliveService.stop(this)
     }
 
     // ---------- 电池优化 ----------
@@ -277,18 +258,8 @@ class MainActivity : Activity() {
         requestIgnoreBattery()
     }
 
-    /** 通知权限只在打开前台保活时才需要；Android 13 以下没有这个权限 */
-    private fun requestNotificationPermission() {
-        if (Build.VERSION.SDK_INT < 33) return
-        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
-            PackageManager.PERMISSION_GRANTED
-        ) return
-        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIFY)
-    }
-
     companion object {
         private const val REQ_PERM = 100
         private const val REQ_PICK_CERT = 200
-        private const val REQ_NOTIFY = 300
     }
 }

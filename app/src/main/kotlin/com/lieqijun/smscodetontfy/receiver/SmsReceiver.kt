@@ -7,7 +7,6 @@ import android.os.Build
 import android.telephony.SmsMessage
 import com.lieqijun.smscodetontfy.data.AppSettings
 import com.lieqijun.smscodetontfy.data.ConfigStore
-import com.lieqijun.smscodetontfy.service.KeepAliveService
 import com.lieqijun.smscodetontfy.util.NtfySender
 import com.lieqijun.smscodetontfy.util.SmsCodeUtils
 
@@ -37,11 +36,11 @@ class SmsReceiver : BroadcastReceiver() {
         // 只推送匹配到的 4 位 / 6 位验证码；提取不到（不匹配）则整条不推送
         if (code.isNullOrEmpty()) return
 
-        // 1) 自动复制验证码：优先让前台服务写（后台受限 ROM 上更易放行），失败则直接写兜底
+        // 1) 自动复制验证码
+        //    没有常驻服务了，直接写剪贴板。短信广播本身给了进程一段存活时间，
+        //    原生/类原生系统上后台写剪贴板不受限（限制是国产 ROM 的定制行为）
         if (AppSettings.autoCopySmsCode) {
-            if (!KeepAliveService.copyToClipboard(appCtx, code)) {
-                SmsCodeUtils.copySmsCodeToClipboard(appCtx, code)
-            }
+            SmsCodeUtils.copySmsCodeToClipboard(appCtx, code)
         }
 
         // 2) 推送到 ntfy：仅推送提取到的 4 位 / 6 位验证码
